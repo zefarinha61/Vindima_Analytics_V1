@@ -7,45 +7,54 @@ const API_BASE = 'http://localhost:3001/api';
 
 function App() {
   const [data, setData] = useState([]);
-  const [filters, setFilters] = useState({ campanhas: [], socios: [] });
+  const [filters, setFilters] = useState({ 
+    campanhas: [], 
+    socios: [], 
+    castas: [], 
+    propriedades: [], 
+    parcelas: [] 
+  });
   const [selectedCampanha, setSelectedCampanha] = useState('');
   const [selectedSocio, setSelectedSocio] = useState('');
+  const [selectedCasta, setSelectedCasta] = useState('');
+  const [selectedPropriedade, setSelectedPropriedade] = useState('');
+  const [selectedParcela, setSelectedParcela] = useState('');
+  
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filterError, setFilterError] = useState(null);
 
+  // Fetch filters whenever a parent filter changes
   useEffect(() => {
     fetchFilters();
-  }, []);
+  }, [selectedCampanha, selectedSocio, selectedCasta, selectedPropriedade]);
 
   useEffect(() => {
     fetchData();
-  }, [selectedCampanha, selectedSocio]);
+  }, [selectedCampanha, selectedSocio, selectedCasta, selectedPropriedade, selectedParcela]);
 
   const fetchFilters = async () => {
      try {
-       const res = await fetch(`${API_BASE}/filters?t=${Date.now()}`);
+       let url = `${API_BASE}/filters?t=${Date.now()}`;
+       if (selectedCampanha) url += `&campanha=${encodeURIComponent(selectedCampanha)}`;
+       if (selectedSocio) url += `&socio=${encodeURIComponent(selectedSocio)}`;
+       if (selectedCasta) url += `&casta=${encodeURIComponent(selectedCasta)}`;
+       if (selectedPropriedade) url += `&propriedade=${encodeURIComponent(selectedPropriedade)}`;
+       
+       const res = await fetch(url);
        const json = await res.json();
+       
        if (json.error) {
          setFilterError(json.error);
        } else {
-         const campanhasArray = Array.isArray(json.campanhas) ? json.campanhas : [];
-         const sociosArray = Array.isArray(json.socios) ? json.socios : [];
-         
-         if (campanhasArray.length === 0) {
-           setFilterError('Nenhuma campanha encontrada após 2021.');
-         } else {
-           setFilterError(null);
-         }
-
          setFilters({
-           campanhas: campanhasArray,
-           socios: sociosArray
+           campanhas: Array.isArray(json.campanhas) ? json.campanhas : [],
+           socios: Array.isArray(json.socios) ? json.socios : [],
+           castas: Array.isArray(json.castas) ? json.castas : [],
+           propriedades: Array.isArray(json.propriedades) ? json.propriedades : [],
+           parcelas: Array.isArray(json.parcelas) ? json.parcelas : []
          });
-         
-         if (campanhasArray.length > 0) {
-           setSelectedCampanha(campanhasArray[0]);
-         }
+         setFilterError(null);
        }
      } catch (err) {
        setFilterError('Erro de rede ao carregar filtros.');
@@ -56,11 +65,14 @@ function App() {
     setLoading(true);
     setError(null);
     try {
-      let url = `${API_BASE}/data?`;
-      if (selectedCampanha) url += `campanha=${encodeURIComponent(selectedCampanha)}&`;
-      if (selectedSocio) url += `socio=${encodeURIComponent(selectedSocio)}`;
+      let params = new URLSearchParams();
+      if (selectedCampanha) params.append('campanha', selectedCampanha);
+      if (selectedSocio) params.append('socio', selectedSocio);
+      if (selectedCasta) params.append('casta', selectedCasta);
+      if (selectedPropriedade) params.append('propriedade', selectedPropriedade);
+      if (selectedParcela) params.append('parcela', selectedParcela);
       
-      const res = await fetch(url);
+      const res = await fetch(`${API_BASE}/data?${params.toString()}`);
       const json = await res.json();
       
       if (json.error) {
@@ -104,9 +116,15 @@ function App() {
 
         <div className="filter-group">
           <label className="filter-label"><Calendar size={14} style={{marginRight: '8px'}} /> Campanha</label>
-          <select value={selectedCampanha} onChange={(e) => setSelectedCampanha(e.target.value)}>
+          <select value={selectedCampanha} onChange={(e) => {
+            setSelectedCampanha(e.target.value);
+            setSelectedSocio('');
+            setSelectedCasta('');
+            setSelectedPropriedade('');
+            setSelectedParcela('');
+          }}>
             <option value="">Todas as Campanhas</option>
-            {Array.isArray(filters.campanhas) && filters.campanhas.map(c => (
+            {filters.campanhas.map(c => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
@@ -114,10 +132,52 @@ function App() {
 
         <div className="filter-group">
           <label className="filter-label"><User size={14} style={{marginRight: '8px'}} /> Sócio</label>
-          <select value={selectedSocio} onChange={(e) => setSelectedSocio(e.target.value)}>
+          <select value={selectedSocio} onChange={(e) => {
+            setSelectedSocio(e.target.value);
+            setSelectedCasta('');
+            setSelectedPropriedade('');
+            setSelectedParcela('');
+          }}>
             <option value="">Todos os Sócios</option>
-            {Array.isArray(filters.socios) && filters.socios.map(s => (
+            {filters.socios.map(s => (
               <option key={s.CodSocio} value={s.CodSocio}>{s.Nome} - {s.CodSocio}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="filter-group">
+          <label className="filter-label"><Award size={14} style={{marginRight: '8px'}} /> Casta</label>
+          <select value={selectedCasta} onChange={(e) => {
+            setSelectedCasta(e.target.value);
+            setSelectedPropriedade('');
+            setSelectedParcela('');
+          }}>
+            <option value="">Todas as Castas</option>
+            {filters.castas.map(c => (
+              <option key={c.Codigo} value={c.Codigo}>{c.Descricao}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="filter-group">
+          <label className="filter-label"><Layers size={14} style={{marginRight: '8px'}} /> Propriedade</label>
+          <select value={selectedPropriedade} onChange={(e) => {
+            setSelectedPropriedade(e.target.value);
+            setSelectedParcela('');
+          }}>
+            <option value="">Todas as Propriedades</option>
+            {filters.propriedades.map(p => (
+              <option key={p.CodPropriedade} value={p.CodPropriedade}>{p.Descricao}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="filter-group">
+          <label className="filter-label"><MapPin size={14} style={{marginRight: '8px'}} /> Parcela</label>
+          <select value={selectedParcela} onChange={(e) => setSelectedParcela(e.target.value)}>
+            <option value="">Todas as Parcelas</option>
+            {filters.parcelas.map(p => (
+              <option key={p.CodParcela} value={p.CodParcela}>{p.Descricao}</option>
             ))}
           </select>
         </div>
@@ -128,8 +188,8 @@ function App() {
           </div>
         )}
 
-        <div style={{marginTop: 'auto', color: 'var(--text-muted)', fontSize: '0.75rem', textAlign: 'center'}}>
-          Vindima Dashboard v1.0
+        <div style={{marginTop: 'auto', color: 'var(--text-muted)', fontSize: '0.75rem', textAlign: 'center', padding: '1rem 0'}}>
+          Vindima Dashboard v1.1
         </div>
       </aside>
 

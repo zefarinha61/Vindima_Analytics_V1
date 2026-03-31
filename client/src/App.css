@@ -40,13 +40,14 @@ body {
   background: var(--surface-glass);
   backdrop-filter: blur(12px);
   border-right: 1px solid var(--border-glass);
-  padding: 2rem;
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.25rem;
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;
 }
 
 .logo-container {
